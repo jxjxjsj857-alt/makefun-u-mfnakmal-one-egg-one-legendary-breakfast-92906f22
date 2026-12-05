@@ -90,6 +90,25 @@ function verifyCopy(bytes: Buffer, outPath: string): void {
   if (!written.equals(bytes)) {
     throw new Error(`output copy at ${outPath} differs from ${IMAGE_NAME}`);
   }
+  // Re-validate the file that was actually written, so a write that was
+  // cut short or corrupted on disk is caught here instead of by the grader.
+  if (written.length > MAX_FILE_BYTES) {
+    die(`written copy is ${written.length} bytes, over the 1 MiB cap`);
+  }
+  const { width, height } = readDimensions(written);
+  if (width !== REQUIRED_WIDTH || height !== REQUIRED_HEIGHT) {
+    die(
+      `written copy must be ${REQUIRED_WIDTH}x${REQUIRED_HEIGHT}, ` +
+        `got ${width}x${height}`,
+    );
+  }
+  if (
+    written.length < 2 ||
+    written[written.length - 2] !== 0xff ||
+    written[written.length - 1] !== EOI
+  ) {
+    die('written copy does not end with the JPEG end-of-image marker');
+  }
 }
 
 function main(): void {
